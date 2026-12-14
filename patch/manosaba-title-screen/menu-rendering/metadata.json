@@ -1,0 +1,11 @@
+{
+  "id": "title",
+  "targetMod": "manosaba-title-screen",
+  "side": "client",
+  "description": "Fit the title menu and its pointer mapping to the framebuffer, and isolate Skia OpenGL state.",
+  "entrypoint": "com.monvhua.patch.title.TitlePatch",
+  "targets": {
+    "me.shiiyuko.manosaba.ui.ComposeScreen": "title.TitleScreenMarker",
+    "me.shiiyuko.manosaba.splash.SplashOverlayRenderer": "title.SplashOverlayMarker"
+  }
+}

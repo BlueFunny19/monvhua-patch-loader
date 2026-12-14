@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "monvhua_patch_loader",
+  "version": "${version}",
+  "name": "Monvhua Patch Loader",
+  "description": "Loads bundled client patches for compatible mods.",
+  "environment": "client",
+  "mixins": [
+    "monvhua_patch_loader.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.3",
+    "minecraft": "1.21.8",
+    "java": ">=21"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "hiromagic",
+  "targetMod": "hiromagic",
+  "side": "client",
+  "description": "Skip polling unbound Hiromagic key bindings.",
+  "entrypoint": "com.monvhua.patch.hiromagic.KeyPatch",
+  "targets": {
+    "cn.blockforge.generated.modc6a83298.HiromagicKeyBindings": "hiromagic.HiromagicMarker"
+  }
+}

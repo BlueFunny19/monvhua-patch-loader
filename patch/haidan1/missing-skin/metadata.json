@@ -1,0 +1,10 @@
+{
+  "id": "skin",
+  "targetMod": "haidan1",
+  "side": "client",
+  "description": "Warn once per missing skin file until it loads successfully.",
+  "entrypoint": "com.monvhua.patch.skin.SkinPatch",
+  "targets": {
+    "net.minecraft.class_640": "skin.SkinMarker"
+  }
+}

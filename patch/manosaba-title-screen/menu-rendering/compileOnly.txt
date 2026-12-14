@@ -1,0 +1,2 @@
+org.lwjgl:lwjgl:3.3.3
+org.lwjgl:lwjgl-opengl:3.3.3

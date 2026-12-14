@@ -1,0 +1,252 @@
+import groovy.io.FileType
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.nio.charset.StandardCharsets
+import java.time.LocalDateTime
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+plugins {
+    id 'java'
+    id 'com.diffplug.spotless' version '8.1.0'
+}
+
+group = 'com.monvhua'
+version = '1.2.0'
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'Fabric'
+        url = uri('https://maven.fabricmc.net/')
+        content { includeGroup 'net.fabricmc' }
+    }
+}
+
+configurations.testImplementation.extendsFrom(configurations.compileOnly)
+
+dependencies {
+    compileOnly 'net.fabricmc:fabric-loader:0.18.3'
+    compileOnly 'net.fabricmc:sponge-mixin:0.16.5+mixin.0.8.7'
+    compileOnly 'org.ow2.asm:asm-tree:9.9'
+    compileOnly 'com.google.code.gson:gson:2.11.0'
+    compileOnly 'org.slf4j:slf4j-api:2.0.16'
+
+    testImplementation platform('org.junit:junit-bom:5.14.5')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.ow2.asm:asm-analysis:9.9'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+spotless {
+    java {
+        target 'src/*/java/**/*.java', 'patch/*/*/src/*/java/**/*.java'
+        endWithNewline()
+        leadingTabsToSpaces(4)
+        removeUnusedImports()
+        toggleOffOn()
+        eclipse('4.29').configFile 'codeformat/codeformat.xml'
+        importOrderFile 'codeformat/ae2.importorder'
+        forbidWildcardImports()
+    }
+}
+
+tasks.processResources {
+    def modVersion = project.version
+    inputs.property('version', modVersion)
+    filteringCharset = 'UTF-8'
+    filesMatching('fabric.mod.json') {
+        expand(version: modVersion)
+    }
+}
+
+def patchSpecs = fileTree('patch') {
+    include '*/*/metadata.json'
+}.files.sort().collect { metadataFile ->
+    def directory = metadataFile.parentFile
+    def modId = directory.parentFile.name
+    def metadata = new JsonSlurper().parse(metadataFile, 'UTF-8')
+    if (!(metadata.id instanceof String) || !(metadata.id ==~ '[a-z][a-z0-9_-]*')) {
+        throw new GradleException("Invalid patch ID in ${metadataFile}")
+    }
+    if (metadata.targetMod != modId) {
+        throw new GradleException("Patch targetMod must match '${modId}' in ${metadataFile}")
+    }
+    if (!(metadata.entrypoint ==~ /com\.monvhua\.patch(\.[a-zA-Z_$][\w$]*){2,}/)
+            || metadata.entrypoint.startsWith('com.monvhua.patch.mixin.')) {
+        throw new GradleException("Invalid patch entrypoint in ${metadataFile}")
+    }
+    def report = new File(directory, 'BUG.md')
+    if (!report.isFile() || report.getText('UTF-8').isBlank()) {
+        throw new GradleException("Missing or empty bug report ${report}")
+    }
+    [id: metadata.id, metadata: metadataFile, report: report, archivePath: modId + '/' + directory.name + '.mpatch',
+     entrypoint: metadata.entrypoint.replace('.', '/') + '.class']
+}
+if (patchSpecs*.id.toSet().size() != patchSpecs.size()) {
+    throw new GradleException('Patch metadata IDs must be unique')
+}
+
+patchSpecs.each { patch ->
+    def directory = patch.metadata.parentFile
+    // Gradle normalizes hyphens in task names, so escape both separators before naming the source sets.
+    def patchName = 'patch' + patch.id.replace('_', '_u').replace('-', '_d').capitalize()
+    def production = sourceSets.create(patchName) {
+        java.setSrcDirs([new File(directory, 'src/main/java')])
+        resources.setSrcDirs([new File(directory, 'src/main/resources')])
+        compileClasspath += sourceSets.main.output
+    }
+    def patchTests = sourceSets.create("${patchName}Test") {
+        java.setSrcDirs([new File(directory, 'src/test/java')])
+        resources.setSrcDirs([new File(directory, 'src/test/resources')])
+        def testedOutput = sourceSets.main.output + production.output
+        compileClasspath += testedOutput
+        runtimeClasspath += testedOutput
+    }
+
+    def patchDependencies = configurations[production.compileOnlyConfigurationName]
+    patchDependencies.extendsFrom(configurations.compileOnly)
+    configurations[patchTests.implementationConfigurationName].extendsFrom(configurations.testImplementation,
+            patchDependencies)
+    configurations[patchTests.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly)
+
+    def dependencyFile = new File(directory, 'compileOnly.txt')
+    if (dependencyFile.isFile()) {
+        dependencyFile.readLines('UTF-8').collect { it.trim() }.findAll { !it.isEmpty() }.each { coordinate ->
+            dependencies.add(patchDependencies.name, coordinate)
+        }
+    }
+
+    def patchTest = tasks.register("test${patchName.capitalize()}", Test) {
+        group = 'verification'
+        description = "Runs tests for the ${patch.id} patch."
+        testClassesDirs = patchTests.output.classesDirs
+        classpath = patchTests.runtimeClasspath
+    }
+    tasks.named('test') { dependsOn(patchTest) }
+    patch.output = production.output
+}
+
+def patchDirectory = layout.buildDirectory.dir('generated/patch')
+def packagePatches = tasks.register('packagePatches') {
+    inputs.property('patchArchivePaths', patchSpecs.collectEntries { patch -> [(patch.id): patch.archivePath] })
+    patchSpecs.each { patch ->
+        inputs.files(patch.metadata, patch.report).withPropertyName("patchSources:${patch.id}")
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(patch.output).withPropertyName("patch:${patch.id}").withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+    outputs.dir(patchDirectory)
+
+    doLast {
+        def output = patchDirectory.get().asFile
+        if (!output.deleteDir() || !output.mkdirs()) {
+            throw new GradleException("Could not recreate patch output directory ${output}")
+        }
+        def claimedClasses = new HashSet<String>()
+        patchSpecs.each { patch ->
+            def archiveEntries = new TreeMap<String, File>()
+            patch.output.files.findAll { it.isDirectory() }.each { directory ->
+                directory.eachFileRecurse(FileType.FILES) { entry ->
+                    def name = directory.toPath().relativize(entry.toPath()).toString().replace('\\', '/')
+                    if (name in ['mimetype', 'metadata.json', 'BUG.md', 'fabric.mod.json'] ||
+                            archiveEntries.putIfAbsent(name, entry) != null) {
+                        throw new GradleException("Duplicate or reserved entry ${name} in patch ${patch.id}")
+                    }
+                    if (name.endsWith('.class') && !claimedClasses.add(name)) {
+                        throw new GradleException("Class ${name} occurs in more than one patch")
+                    }
+                }
+            }
+            if (!archiveEntries.containsKey(patch.entrypoint)) {
+                throw new GradleException("Missing compiled entrypoint ${patch.entrypoint} in patch ${patch.id}")
+            }
+            def archive = new File(output, patch.archivePath)
+            if (!archive.parentFile.isDirectory() && !archive.parentFile.mkdirs()) {
+                throw new GradleException("Could not create patch output directory ${archive.parentFile}")
+            }
+            writePatch(archive, patch.metadata, patch.report, archiveEntries)
+        }
+    }
+}
+
+void writePatch(File archive, File metadata, File report, Map<String, File> entries) {
+    def mimeType = 'BF/monvhua-patch/1'.getBytes(StandardCharsets.US_ASCII)
+    archive.withOutputStream { stream ->
+        new ZipOutputStream(stream).withCloseable { zip ->
+            def mimetypeEntry = patchEntry('mimetype')
+            def checksum = new CRC32()
+            checksum.update(mimeType)
+            mimetypeEntry.method = ZipEntry.STORED
+            mimetypeEntry.size = mimeType.length
+            mimetypeEntry.compressedSize = mimeType.length
+            mimetypeEntry.crc = checksum.value
+            zip.putNextEntry(mimetypeEntry)
+            zip.write(mimeType)
+            zip.closeEntry()
+
+            writePatchEntry(zip, 'metadata.json', metadata)
+            writePatchEntry(zip, 'BUG.md', report)
+            entries.each { name, file -> writePatchEntry(zip, name, file) }
+        }
+    }
+}
+
+ZipEntry patchEntry(String name) {
+    def entry = new ZipEntry(name)
+    // A fixed local DOS timestamp keeps the first entry free of extra fields.
+    entry.setTimeLocal(LocalDateTime.of(1980, 1, 2, 0, 0))
+    entry
+}
+
+void writePatchEntry(ZipOutputStream zip, String name, File file) {
+    zip.putNextEntry(patchEntry(name))
+    file.withInputStream { stream -> stream.transferTo(zip) }
+    zip.closeEntry()
+}
+
+tasks.jar {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    from(packagePatches) { into 'patch' }
+}
+
+tasks.test {
+    def distribution = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    def testLayout = layout.buildDirectory.file('generated/patch-test-layout.json')
+    def layoutData = JsonOutput.toJson([
+        main: sourceSets.main.output.files*.absolutePath,
+        patches: patchSpecs.collect { patch ->
+            [metadata: patch.metadata.absolutePath, output: patch.output.files*.absolutePath]
+        }
+    ])
+
+    inputs.file(distribution).withPathSensitivity(PathSensitivity.NONE)
+    inputs.property('patchLayout', layoutData)
+    patchSpecs.each { patch ->
+        inputs.files(patch.metadata, patch.report).withPropertyName("patchSources:${patch.id}")
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(patch.output).withPropertyName("patch:${patch.id}").withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+    outputs.file(testLayout)
+    systemProperty('monvhua.patch.jar', distribution.get().asFile.absolutePath)
+    systemProperty('monvhua.patch.layout', testLayout.get().asFile.absolutePath)
+    doFirst {
+        def layoutFile = testLayout.get().asFile
+        layoutFile.parentFile.mkdirs()
+        layoutFile.setText(layoutData, 'UTF-8')
+    }
+}

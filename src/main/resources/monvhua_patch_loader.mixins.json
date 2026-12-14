@@ -1,0 +1,7 @@
+{
+  "required": false,
+  "minVersion": "0.8.7",
+  "package": "com.monvhua.patch.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.monvhua.patch.PatchMixinPlugin"
+}
