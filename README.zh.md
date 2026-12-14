@@ -12,7 +12,7 @@ Monvhua Patch Loader 是为 Minecraft 企划《魔法少女的溃沦覆辙》开
 
 ### 安装模组
 
-将 `monvhua-patch-loader-1.2.0.jar` 放入游戏实例的 `mods/` 目录，保留原模组及其依赖，然后重启游戏。升级时请先移走旧版 Patch Loader。
+将 `monvhua-patch-loader-1.2.1.jar` 放入游戏实例的 `mods/` 目录，保留原模组及其依赖，然后重启游戏。升级时请先移走旧版 Patch Loader。
 
 ### 从源码构建
 

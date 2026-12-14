@@ -50,12 +50,6 @@ public final class KeyPatch implements ClassPatch {
         var earlyReturn = nullCheckReturn(body);
         var wheelBody = instructions(wheel);
         var castBody = instructions(cast);
-        if (hasUnboundGuard(body, 0, loadAt(body, 0, 1))
-                || (earlyReturn != null && hasUnboundGuard(body, 7, loadAt(body, 7, 1)))
-                || (hasUnboundGuard(wheelBody, 0, bindingAt(wheelBody, 0, "WHEEL"))
-                        && hasUnboundGuard(castBody, 0, bindingAt(castBody, 0, "CAST")))) {
-            return skip("unbound bindings are already guarded");
-        }
         if (earlyReturn == null || !delegates(wheelBody, "WHEEL") || !delegates(castBody, "CAST")
                 || !pollsBoundKeyboardKey(body)) {
             return skip("unrecognized polling or caller instructions");
@@ -95,18 +89,6 @@ public final class KeyPatch implements ClassPatch {
         return body.size() == 4 && loadAt(body, 0, 0) && bindingAt(body, 1, field)
                 && calls(body.get(2), Opcodes.INVOKESTATIC, TARGET, "held", HELD_DESCRIPTOR)
                 && body.get(3).getOpcode() == Opcodes.IRETURN;
-    }
-
-    private static boolean hasUnboundGuard(List<AbstractInsnNode> body, int start, boolean loadsBinding) {
-        if (!loadsBinding || body.size() < start + 4
-                || !calls(body.get(start + 1), Opcodes.INVOKEVIRTUAL, BINDING, "method_1415", "()Z")
-                || !(body.get(start + 2) instanceof JumpInsnNode branch)) {
-            return false;
-        }
-        if (branch.getOpcode() == Opcodes.IFNE) {
-            return returnsFalse(nextInstruction(branch.label));
-        }
-        return branch.getOpcode() == Opcodes.IFEQ && returnsFalse(body.get(start + 3));
     }
 
     private static LabelNode nullCheckReturn(List<AbstractInsnNode> body) {

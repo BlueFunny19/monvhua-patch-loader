@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -45,16 +47,18 @@ class PatchArchiveTest {
                 var manifestPath = Path.of(patch.get("metadata").getAsString());
                 var directory = manifestPath.getParent();
                 var metadata = Files.readAllBytes(manifestPath);
-                var manifest = JsonParser.parseString(new String(metadata, StandardCharsets.UTF_8)).getAsJsonObject();
                 var modId = directory.getParent().getFileName().toString();
-                assertEquals(modId, manifest.get("targetMod").getAsString(), manifestPath.toString());
                 var bundle = "patch/" + modId + "/" + directory.getFileName() + ".mpatch";
                 assertTrue(expected.add(bundle), "Duplicate patch archive " + bundle);
                 var jarEntry = jar.getEntry(bundle);
                 assertNotNull(jarEntry, "Missing patch archive " + bundle);
 
-                try (var zip = new ZipInputStream(jar.getInputStream(jarEntry))) {
-                    assertPatch(zip, metadata, manifest, directory.resolve("BUG.md"),
+                var contents = jar.getInputStream(jarEntry).readAllBytes();
+                var parsed = PatchArchive.read(contents);
+                assertEquals(modId, parsed.metadata().targetMod(), bundle);
+                assertEquals("client", parsed.metadata().side(), bundle);
+                try (var zip = new ZipInputStream(new ByteArrayInputStream(contents))) {
+                    assertPatch(zip, metadata, directory.resolve("BUG.md"),
                             outputFiles(patch.getAsJsonArray("output")), patchClasses);
                 }
             }
@@ -72,7 +76,27 @@ class PatchArchiveTest {
         }
     }
 
-    private static void assertPatch(ZipInputStream zip, byte[] metadata, JsonObject manifest, Path report,
+    @Test
+    void rejectsDuplicateMarkersAndInvalidTargetNames() {
+        var metadata = JsonParser.parseString("""
+                {"id":"example","targetMod":"example","side":"client","description":"example",
+                 "entrypoint":"com.monvhua.patch.example.Entry",
+                 "targets":{"example.First":"example.FirstMarker","example.Second":"example.SecondMarker"}}
+                """).getAsJsonObject();
+        PatchArchive.Metadata.read(metadata);
+
+        var duplicate = metadata.deepCopy();
+        duplicate.getAsJsonObject("targets").addProperty("example.Second", "example.FirstMarker");
+        assertThrows(IllegalArgumentException.class, () -> PatchArchive.Metadata.read(duplicate));
+
+        var invalid = metadata.deepCopy();
+        var targets = new JsonObject();
+        targets.addProperty("invalid-target", "example.FirstMarker");
+        invalid.add("targets", targets);
+        assertThrows(IllegalArgumentException.class, () -> PatchArchive.Metadata.read(invalid));
+    }
+
+    private static void assertPatch(ZipInputStream zip, byte[] metadata, Path report,
             Map<String, Path> expected, Set<String> patchClasses) throws IOException {
         var mimetype = zip.getNextEntry();
         assertNotNull(mimetype);
@@ -85,12 +109,8 @@ class PatchArchiveTest {
         assertNotNull(metadataEntry);
         assertEquals("metadata.json", metadataEntry.getName());
         assertArrayEquals(metadata, zip.readAllBytes());
-        assertEquals("client", manifest.get("side").getAsString());
-        assertFalse(manifest.get("targetMod").getAsString().isBlank());
-        assertFalse(manifest.get("description").getAsString().isBlank());
         assertReport(zip, report);
 
-        var classes = new HashSet<String>();
         var entries = new HashSet<String>();
         for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
             var name = entry.getName();
@@ -102,18 +122,9 @@ class PatchArchiveTest {
             if (name.endsWith(".class")) {
                 assertEquals(new ClassReader(content).getClassName() + ".class", name);
                 assertTrue(patchClasses.add(name), "Class appears in multiple patches " + name);
-                classes.add(name);
             }
         }
         assertEquals(expected.keySet(), entries);
-        assertTrue(classes.contains(classPath(manifest.get("entrypoint").getAsString())), "Missing entrypoint class");
-        var targets = manifest.getAsJsonObject("targets");
-        assertFalse(targets.isEmpty());
-        for (var target : targets.entrySet()) {
-            var marker = target.getValue().getAsString();
-            assertTrue(classes.contains(classPath("com.monvhua.patch.mixin." + marker)),
-                    "Missing Mixin marker " + marker);
-        }
     }
 
     private static void assertReport(ZipInputStream zip, Path report) throws IOException {
@@ -149,9 +160,5 @@ class PatchArchiveTest {
             }
         }
         return paths;
-    }
-
-    private static String classPath(String binaryName) {
-        return binaryName.replace('.', '/') + ".class";
     }
 }

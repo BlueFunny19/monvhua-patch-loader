@@ -13,7 +13,7 @@ plugins {
 }
 
 group = 'com.monvhua'
-version = '1.2.0'
+version = '1.2.1'
 
 repositories {
     mavenCentral()
@@ -91,9 +91,6 @@ def patchSpecs = fileTree('patch') {
         throw new GradleException("Invalid patch entrypoint in ${metadataFile}")
     }
     def report = new File(directory, 'BUG.md')
-    if (!report.isFile() || report.getText('UTF-8').isBlank()) {
-        throw new GradleException("Missing or empty bug report ${report}")
-    }
     [id: metadata.id, metadata: metadataFile, report: report, archivePath: modId + '/' + directory.name + '.mpatch',
      entrypoint: metadata.entrypoint.replace('.', '/') + '.class']
 }
@@ -152,6 +149,11 @@ def packagePatches = tasks.register('packagePatches') {
     outputs.dir(patchDirectory)
 
     doLast {
+        patchSpecs.each { patch ->
+            if (!patch.report.isFile() || patch.report.getText('UTF-8').isBlank()) {
+                throw new GradleException("Missing or empty bug report ${patch.report}")
+            }
+        }
         def output = patchDirectory.get().asFile
         if (!output.deleteDir() || !output.mkdirs()) {
             throw new GradleException("Could not recreate patch output directory ${output}")

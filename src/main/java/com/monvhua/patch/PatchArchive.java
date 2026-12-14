@@ -46,7 +46,10 @@ final class PatchArchive {
     }
 
     static PatchArchive read(Path path) throws IOException {
-        var contents = Files.readAllBytes(path);
+        return read(Files.readAllBytes(path));
+    }
+
+    static PatchArchive read(byte[] contents) throws IOException {
         try (var zip = new ZipInputStream(new ByteArrayInputStream(contents))) {
             var entry = zip.getNextEntry();
             if (entry == null || !entry.getName().equals("mimetype") || entry.getMethod() != ZipEntry.STORED
@@ -145,7 +148,7 @@ final class PatchArchive {
 
     record Metadata(String id, String targetMod, String side, String description, String entrypoint,
             Map<String, String> targets, Set<String> packages) {
-        private static Metadata read(JsonObject json) {
+        static Metadata read(JsonObject json) {
             var id = readString(json.get("id"), "id");
             var entrypoint = readString(json.get("entrypoint"), "entrypoint");
             var prefix = packagePrefix(entrypoint);

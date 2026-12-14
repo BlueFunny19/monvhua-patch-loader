@@ -23,10 +23,10 @@ patch/manosaba-title-screen/menu-rendering/
 
 - `id` 在所有补丁中唯一。`<patch-name>` 取目录最后一级，决定包文件名，可以与 `id` 不同。
 - `targetMod` 与上级 `<modid>` 目录名及目标模组的 Fabric ID 一致。客户端补丁的 `side` 为 `client`。
-- `entrypoint` 指向实现 `ClassPatch` 的类。入口与运行时辅助类放在补丁专用的 `com.monvhua.patch` 子包中。`targets` 将目标类全名映射到相对于 `com.monvhua.patch.mixin` 的 Mixin 类名。[清单示例](../patch/manosaba-title-screen/menu-rendering/metadata.json) · [ClassPatch 接口](../src/main/java/com/monvhua/patch/ClassPatch.java)
+- `entrypoint` 指向实现 `ClassPatch` 的类。入口与运行时辅助类放在补丁专用的 `com.monvhua.patch` 子包中。`targets` 将目标类全名映射到相对于 `com.monvhua.patch.mixin` 的 Mixin 类名。同一个补丁内的各个目标须使用不同的 Mixin 标记类，目标类名须为合法的 Java 二进制类名。[清单示例](../patch/manosaba-title-screen/menu-rendering/metadata.json) · [ClassPatch 接口](../src/main/java/com/monvhua/patch/ClassPatch.java)
 - 每项补丁独立编译，使用加载器通用接口和本补丁的依赖。移除补丁目录再构建即可撤下该项。
 
-`BUG.md` 使用 UTF-8，首行写故障名，随后依次写五个独立段落。写明受影响的原包版本、类全名与方法、上游可采用的修法，以及实际验证范围。[标题菜单报告示例](../patch/manosaba-title-screen/menu-rendering/BUG.md)
+打包时要求 `BUG.md` 存在且非空，分发测试还会检查其格式。`BUG.md` 使用 UTF-8，首行写故障名，随后依次写五个独立段落。写明受影响的原包版本、类全名与方法、上游可采用的修法，以及实际验证范围。[标题菜单报告示例](../patch/manosaba-title-screen/menu-rendering/BUG.md)
 
 ```markdown
 # 故障名称

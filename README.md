@@ -12,7 +12,7 @@ Use Minecraft 1.21.8 with Fabric Loader 0.18.3 or later and Java 21.
 
 ### Install the JAR
 
-Place `monvhua-patch-loader-1.2.0.jar` in your instance's `mods/` directory and restart Minecraft. Keep the original mods and their dependencies. When upgrading, remove the previous Patch Loader JAR first.
+Place `monvhua-patch-loader-1.2.1.jar` in your instance's `mods/` directory and restart Minecraft. Keep the original mods and their dependencies. When upgrading, remove the previous Patch Loader JAR first.
 
 ### Build from source
 
