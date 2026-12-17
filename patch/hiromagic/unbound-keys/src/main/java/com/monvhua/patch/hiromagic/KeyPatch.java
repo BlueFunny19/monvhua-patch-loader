@@ -4,12 +4,15 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
+import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.LookupSwitchInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -18,6 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.monvhua.patch.ClassPatch;
+import com.monvhua.patch.PatchSwitches;
 
 public final class KeyPatch implements ClassPatch {
     private static final Logger LOGGER = LoggerFactory.getLogger(KeyPatch.class);
@@ -59,6 +63,10 @@ public final class KeyPatch implements ClassPatch {
         var guard = new InsnList();
         guard.add(new VarInsnNode(Opcodes.ALOAD, 1));
         guard.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, BINDING, "method_1415", "()Z", false));
+        guard.add(new LdcInsnNode("hiromagic"));
+        guard.add(new MethodInsnNode(Opcodes.INVOKESTATIC, Type.getInternalName(PatchSwitches.class),
+                "enabled", "(Ljava/lang/String;)Z", false));
+        guard.add(new InsnNode(Opcodes.IAND));
         guard.add(new JumpInsnNode(Opcodes.IFNE, earlyReturn));
         held.instructions.insertBefore(body.get(7), guard);
         return true;

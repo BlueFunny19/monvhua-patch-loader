@@ -1,5 +1,6 @@
 {
   "id": "hiromagic",
+  "live": true,
   "targetMod": "hiromagic",
   "side": "client",
   "description": "Skip polling unbound Hiromagic key bindings.",

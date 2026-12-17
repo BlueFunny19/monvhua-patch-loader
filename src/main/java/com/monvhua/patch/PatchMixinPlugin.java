@@ -37,6 +37,7 @@ public final class PatchMixinPlugin implements IMixinConfigPlugin {
         var launcher = FabricLauncherBase.getLauncher();
         var loader = launcher.getTargetClassLoader();
         var cache = fabric.getGameDir().resolve(".fabric").resolve("monvhua-patch-loader");
+        PatchSwitches.initialize(fabric.getConfigDir().resolve("monvhua-patch-loader.json"));
         patches = PatchRegistry.load(directory.get(), fabric::isModLoaded,
                 target -> loader.getResource(target.replace('.', '/') + ".class") != null, archive -> {
                     var mounted = archive.materialize(cache);
@@ -45,7 +46,7 @@ public final class PatchMixinPlugin implements IMixinConfigPlugin {
                     LOG.atLevel(ClassPatch.detailLevel()).log("Mounted patch {} from {}", archive.metadata().id(),
                             mounted);
                     return loader;
-                });
+                }, PatchSwitches.current());
     }
 
     @Override

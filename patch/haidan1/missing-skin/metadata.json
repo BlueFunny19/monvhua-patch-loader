@@ -1,5 +1,6 @@
 {
   "id": "skin",
+  "live": true,
   "targetMod": "haidan1",
   "side": "client",
   "description": "Warn once per missing skin file until it loads successfully.",

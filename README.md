@@ -12,7 +12,7 @@ Use Minecraft 1.21.8 with Fabric Loader 0.18.3 or later and Java 21.
 
 ### Install the JAR
 
-Place `monvhua-patch-loader-1.2.1.jar` in your instance's `mods/` directory and restart Minecraft. Keep the original mods and their dependencies. When upgrading, remove the previous Patch Loader JAR first.
+Place `monvhua-patch-loader-1.3.1.jar` in your instance's `mods/` directory and restart Minecraft. Keep the original mods and their dependencies. When upgrading, remove the previous Patch Loader JAR first. Install Fabric API for commands (tested with `0.136.1+1.21.8`). Without Fabric API, the loader still reads patch settings at startup.
 
 ### Build from source
 
@@ -33,6 +33,21 @@ Each link opens a bug report in Chinese with reproduction steps and a suggested 
 - [Hiromagic](patch/hiromagic/unbound-keys/BUG.md) skips unbound wheel and cast keys to prevent repeated `Invalid key -1` errors.
 - [Manosaba Title Screen](patch/manosaba-title-screen/menu-rendering/BUG.md) keeps the full menu visible and its click targets aligned as the window resizes and restores OpenGL state after drawing.
 - [haidan1](patch/haidan1/missing-skin/BUG.md) warns once per missing skin file. It keeps checking for the file and uses the fallback skin until it loads.
+
+## Managing patches
+
+Run `/mpatch` in a world. Hover over a patch name for its description, click it for details, or click a bracketed option to change the setting. Commands run locally and support tab completion.
+
+| Command | Action |
+| --- | --- |
+| `/mpatch list [mod_id]` | List patches, optionally filtered by target mod, e.g. `/mpatch list haidan1` |
+| `/mpatch info <id>` | Show the target, description and activation timing |
+| `/mpatch enable <id>`, `/mpatch disable <id>`, `/mpatch toggle <id>` | Set or toggle a patch |
+| `/mpatch reset` | Preview the reset. Click to confirm or run `/mpatch reset confirm` to restore defaults |
+
+Use `/mpatch` to manage all three patches. None registers a key binding. Changes to `hiromagic` and `skin` apply immediately. Disabling them can bring back invalid key errors or repeated skin warnings. The `title` patch requires a game restart. Switching back before restarting cancels the pending change.
+
+All three patches default to on. Only disabled IDs are saved in `config/monvhua-patch-loader.json`. The list shows actual patch status separately. Missing mods cannot be toggled. Already fixed or unrecognized targets are skipped.
 
 ## Reporting bugs
 

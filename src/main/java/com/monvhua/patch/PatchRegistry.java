@@ -35,6 +35,11 @@ final class PatchRegistry {
 
     static PatchRegistry load(Path directory, Predicate<String> isModLoaded, Predicate<String> targetExists,
             Mount mount) {
+        return load(directory, isModLoaded, targetExists, mount, new PatchSwitches());
+    }
+
+    static PatchRegistry load(Path directory, Predicate<String> isModLoaded, Predicate<String> targetExists,
+            Mount mount, PatchSwitches switches) {
         var skipped = new LinkedHashSet<String>();
         var packages = discover(directory, skipped);
         var ids = new HashMap<String, Integer>();
@@ -53,8 +58,13 @@ final class PatchRegistry {
                 skipped.add(id + " (unsupported side " + metadata.side() + ")");
                 continue;
             }
-            if (!isModLoaded.test(metadata.targetMod())) {
+            var entry = switches.register(metadata, isModLoaded.test(metadata.targetMod()));
+            if (!entry.installed()) {
                 skipped.add(id + " (missing mod " + metadata.targetMod() + ")");
+                continue;
+            }
+            if (!metadata.live() && !entry.startEnabled()) {
+                skipped.add(id + " (disabled at startup)");
                 continue;
             }
 
@@ -99,10 +109,12 @@ final class PatchRegistry {
                 continue;
             }
             try {
-                var loaded = new LoadedPatch(archive.metadata(), mount.attach(archive));
+                var loaded = new LoadedPatch(archive.metadata(), mount.attach(archive), switches.entry(id));
+                loaded.status.ready(candidate.getValue().keySet());
                 candidate.getValue().forEach((target, mixin) -> selected.put(target, new Selection(mixin, loaded)));
                 ready.add(id);
             } catch (IOException | RuntimeException | LinkageError exception) {
+                switches.entry(id).failed();
                 skipped.add(id + " (mount failed)");
                 LOG.debug("Could not mount patch {}", id, exception);
             }
@@ -184,9 +196,13 @@ final class PatchRegistry {
             if (patch.apply(candidate)) {
                 classNode.fields = candidate.fields;
                 classNode.methods = candidate.methods;
+                patch.status.record(target, true);
                 LOG.atLevel(ClassPatch.detailLevel()).log("Applied patch {} to {}", patch.metadata.id(), target);
+            } else {
+                patch.status.record(target, false);
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
+            patch.status.failed();
             LOG.warn("Could not apply patch {} to {}", patch.metadata.id(), target, exception);
         }
     }
@@ -202,12 +218,14 @@ final class PatchRegistry {
     private static final class LoadedPatch {
         private final PatchArchive.Metadata metadata;
         private final ClassLoader loader;
+        private final PatchSwitches.Entry status;
         private ClassPatch entrypoint;
         private boolean unavailable;
 
-        private LoadedPatch(PatchArchive.Metadata metadata, ClassLoader loader) {
+        private LoadedPatch(PatchArchive.Metadata metadata, ClassLoader loader, PatchSwitches.Entry status) {
             this.metadata = metadata;
             this.loader = loader;
+            this.status = status;
         }
 
         private synchronized boolean apply(ClassNode target) throws ReflectiveOperationException {

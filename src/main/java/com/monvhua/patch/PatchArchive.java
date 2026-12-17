@@ -147,7 +147,7 @@ final class PatchArchive {
     }
 
     record Metadata(String id, String targetMod, String side, String description, String entrypoint,
-            Map<String, String> targets, Set<String> packages) {
+            Map<String, String> targets, Set<String> packages, boolean live, boolean keybind) {
         static Metadata read(JsonObject json) {
             var id = readString(json.get("id"), "id");
             var entrypoint = readString(json.get("entrypoint"), "entrypoint");
@@ -175,10 +175,26 @@ final class PatchArchive {
             if (targets.isEmpty()) {
                 throw new IllegalArgumentException("Missing patch targets");
             }
+            boolean live = flag(json, "live");
+            boolean keybind = flag(json, "keybind");
+            if (keybind && !live) {
+                throw new IllegalArgumentException("Key bindings require runtime switching");
+            }
             return new Metadata(id, readString(json.get("targetMod"), "targetMod"),
                     readString(json.get("side"), "side"),
                     readString(json.get("description"), "description"), entrypoint, Map.copyOf(targets),
-                    Set.copyOf(packages));
+                    Set.copyOf(packages), live, keybind);
+        }
+
+        private static boolean flag(JsonObject json, String key) {
+            if (!json.has(key)) {
+                return false;
+            }
+            var value = json.get(key);
+            if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
+                throw new IllegalArgumentException("Invalid boolean field " + key);
+            }
+            return value.getAsBoolean();
         }
 
         private static String packagePrefix(String binaryName) {

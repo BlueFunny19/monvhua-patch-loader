@@ -8,12 +8,12 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 plugins {
-    id 'java'
+    id 'net.fabricmc.fabric-loom-remap' version '1.16.3'
     id 'com.diffplug.spotless' version '8.1.0'
 }
 
 group = 'com.monvhua'
-version = '1.2.1'
+version = '1.3.1'
 
 repositories {
     mavenCentral()
@@ -27,7 +27,10 @@ repositories {
 configurations.testImplementation.extendsFrom(configurations.compileOnly)
 
 dependencies {
-    compileOnly 'net.fabricmc:fabric-loader:0.18.3'
+    minecraft 'com.mojang:minecraft:1.21.8'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.18.3'
+    modCompileOnly 'net.fabricmc.fabric-api:fabric-api:0.136.1+1.21.8'
     compileOnly 'net.fabricmc:sponge-mixin:0.16.5+mixin.0.8.7'
     compileOnly 'org.ow2.asm:asm-tree:9.9'
     compileOnly 'com.google.code.gson:gson:2.11.0'
@@ -50,6 +53,9 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
+    // Keep Minecraft's logging output local to each test task.
+    workingDir = layout.buildDirectory.dir("test-runtime/${name}").get().asFile
+    doFirst { workingDir.mkdirs() }
 }
 
 spotless {
@@ -228,6 +234,7 @@ tasks.jar {
 
 tasks.test {
     def distribution = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    def releaseJar = tasks.named('remapJar').flatMap { it.archiveFile }
     def testLayout = layout.buildDirectory.file('generated/patch-test-layout.json')
     def layoutData = JsonOutput.toJson([
         main: sourceSets.main.output.files*.absolutePath,
@@ -237,6 +244,7 @@ tasks.test {
     ])
 
     inputs.file(distribution).withPathSensitivity(PathSensitivity.NONE)
+    inputs.file(releaseJar).withPathSensitivity(PathSensitivity.NONE)
     inputs.property('patchLayout', layoutData)
     patchSpecs.each { patch ->
         inputs.files(patch.metadata, patch.report).withPropertyName("patchSources:${patch.id}")
@@ -245,6 +253,7 @@ tasks.test {
     }
     outputs.file(testLayout)
     systemProperty('monvhua.patch.jar', distribution.get().asFile.absolutePath)
+    systemProperty('monvhua.patch.release', releaseJar.get().asFile.absolutePath)
     systemProperty('monvhua.patch.layout', testLayout.get().asFile.absolutePath)
     doFirst {
         def layoutFile = testLayout.get().asFile

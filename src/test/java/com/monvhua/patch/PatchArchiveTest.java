@@ -31,7 +31,27 @@ import org.objectweb.asm.ClassReader;
 
 class PatchArchiveTest {
     @Test
-    void releaseJarContainsIsolatedPatchArchives() throws IOException {
+    void remappingPreservesBundleBytesAndUsesIntermediaryClientNames() throws IOException {
+        try (var dev = new ZipFile(System.getProperty("monvhua.patch.jar"));
+                var release = new ZipFile(System.getProperty("monvhua.patch.release"))) {
+            assertEquals(dev.stream().filter(entry -> !entry.isDirectory()).map(ZipEntry::getName).sorted().toList(),
+                    release.stream().filter(entry -> !entry.isDirectory()).map(ZipEntry::getName).sorted().toList());
+            for (var entry : dev.stream().filter(item -> item.getName().endsWith(".mpatch")).toList()) {
+                var shipped = release.getEntry(entry.getName());
+                try (var original = dev.getInputStream(entry); var actual = release.getInputStream(shipped)) {
+                    assertArrayEquals(original.readAllBytes(), actual.readAllBytes(), entry.getName());
+                }
+            }
+            try (var stream = release.getInputStream(release.getEntry("com/monvhua/patch/PatchCommands.class"))) {
+                var constants = new String(stream.readAllBytes(), StandardCharsets.ISO_8859_1);
+                assertTrue(constants.contains("net/minecraft/class_304"));
+                assertFalse(constants.contains("net/minecraft/client/KeyMapping"));
+            }
+        }
+    }
+
+    @Test
+    void developmentJarContainsIsolatedPatchArchives() throws IOException {
         var releaseJar = Path.of(System.getProperty("monvhua.patch.jar"));
         var layoutFile = Path.of(System.getProperty("monvhua.patch.layout"));
         var layout = JsonParser.parseString(Files.readString(layoutFile)).getAsJsonObject();

@@ -6,6 +6,8 @@
 
 在仓库根目录使用 JDK 21 运行 `bash gradlew build`，Windows 使用 `.\gradlew.bat build`。产物位于 `build/libs/`。构建检查代码格式、运行单元测试并核对分发 JAR。游戏内验收单独进行，CI 无需模组整合包或存档。
 
+从 1.3.0 起用 Fabric Loom 编译客户端命令和快捷键，发布 `remapJar` 产物。内置 `.mpatch` 的目标类与指令沿用运行时名称，分发测试会检查这些包在重映射前后逐字节相同。
+
 ## 添加补丁
 
 每项补丁使用一个 `patch/<modid>/<patch-name>/` 目录，同一模组可以有多项补丁。下面是[标题菜单补丁](../patch/manosaba-title-screen/menu-rendering/)的目录结构。
@@ -25,6 +27,14 @@ patch/manosaba-title-screen/menu-rendering/
 - `targetMod` 与上级 `<modid>` 目录名及目标模组的 Fabric ID 一致。客户端补丁的 `side` 为 `client`。
 - `entrypoint` 指向实现 `ClassPatch` 的类。入口与运行时辅助类放在补丁专用的 `com.monvhua.patch` 子包中。`targets` 将目标类全名映射到相对于 `com.monvhua.patch.mixin` 的 Mixin 类名。同一个补丁内的各个目标须使用不同的 Mixin 标记类，目标类名须为合法的 Java 二进制类名。[清单示例](../patch/manosaba-title-screen/menu-rendering/metadata.json) · [ClassPatch 接口](../src/main/java/com/monvhua/patch/ClassPatch.java)
 - 每项补丁独立编译，使用加载器通用接口和本补丁的依赖。移除补丁目录再构建即可撤下该项。
+
+### 补丁开关
+
+命令通过清单的 `id` 查找补丁。默认在启动时读取开关，已关闭的补丁不挂载。运行中修改此类补丁的设置只影响下次启动。加载器分别记录开关选择和目标类的实际应用状态，可用 `/mpatch info <id>` 核对。
+
+只有在补丁执行时能保留原逻辑，才在清单声明 `"live": true`。即时补丁即使关闭也会安装运行时判断，在修复路径调用 `PatchSwitches.enabled("补丁ID")`，关闭时执行原行为。需要快捷键时再加 `"keybind": true`。参考 [Hiromagic 清单](../patch/hiromagic/unbound-keys/metadata.json) 和 [皮肤警告处理](../patch/haidan1/missing-skin/src/main/java/com/monvhua/patch/skin/runtime/SkinWarnings.java)。
+
+中英文资源位于 `src/main/resources/assets/monvhua_patch_loader/lang/`。为补丁提供 `mpatch.name.<id>`、`mpatch.description.<id>` 和可选的 `key.monvhua_patch_loader.<id>`。客户端缺少 Fabric API 的命令、按键或生命周期模块时，启动设置仍有效，命令和快捷键不会注册。
 
 打包时要求 `BUG.md` 存在且非空，分发测试还会检查其格式。`BUG.md` 使用 UTF-8，首行写故障名，随后依次写五个独立段落。写明受影响的原包版本、类全名与方法、上游可采用的修法，以及实际验证范围。[标题菜单报告示例](../patch/manosaba-title-screen/menu-rendering/BUG.md)
 

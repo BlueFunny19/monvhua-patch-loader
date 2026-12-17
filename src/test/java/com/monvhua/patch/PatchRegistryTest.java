@@ -63,6 +63,24 @@ class PatchRegistryTest {
     }
 
     @Test
+    void startupSwitchStaysOffUntilTheNextLoad() throws IOException {
+        writeBundle("fixed", "fixed", "installed", "client", "probe.First");
+        var file = directory.resolve("settings.json");
+        Files.writeString(file, "{\"fixed\":false}");
+        var controls = new PatchSwitches(file);
+        var disabled = PatchRegistry.load(directory, mod -> true, target -> true, this::mount, controls);
+        assertTrue(mounted.isEmpty());
+        controls.set("fixed", true);
+        assertTrue(disabled.mixins().isEmpty());
+        assertTrue(controls.entry("fixed").restart());
+        var next = new PatchSwitches(file);
+        var enabled = PatchRegistry.load(directory, mod -> true, target -> true, this::mount, next);
+        assertEquals(PatchSwitches.Status.READY, next.entry("fixed").status());
+        apply(enabled, "probe.First", marker("fixed", 0));
+        assertEquals(PatchSwitches.Status.APPLIED, next.entry("fixed").status());
+    }
+
+    @Test
     void loadsMultiplePatchesForOneModAndAllowsTheSameFileNameAcrossMods() throws IOException {
         writeBundle("shared", "first", "installed", "client", "probe.First");
         writeBundle("extra", "second", "installed", "client", "probe.Second");

@@ -18,6 +18,7 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.JumpInsnNode;
+import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
@@ -45,7 +46,7 @@ class KeyPatchTest implements Opcodes {
 
         var patch = new KeyPatch();
         assertTrue(patch.apply(target));
-        assertEquals(original.length + 3, instructions.size());
+        assertEquals(original.length + 6, instructions.size());
         assertEquals(frames, Arrays.stream(instructions.toArray()).filter(FrameNode.class::isInstance).toList());
 
         var guard = Arrays.stream(instructions.toArray()).filter(MethodInsnNode.class::isInstance)
@@ -56,7 +57,16 @@ class KeyPatchTest implements Opcodes {
         var loadBinding = (VarInsnNode) guard.getPrevious();
         assertEquals(ALOAD, loadBinding.getOpcode());
         assertEquals(1, loadBinding.var);
-        var branch = (JumpInsnNode) guard.getNext();
+        var id = (LdcInsnNode) guard.getNext();
+        assertEquals("hiromagic", id.cst);
+        var gate = (MethodInsnNode) id.getNext();
+        assertEquals(INVOKESTATIC, gate.getOpcode());
+        assertEquals("com/monvhua/patch/PatchSwitches", gate.owner);
+        assertEquals("enabled", gate.name);
+        assertEquals("(Ljava/lang/String;)Z", gate.desc);
+        var mask = gate.getNext();
+        assertEquals(IAND, mask.getOpcode());
+        var branch = (JumpInsnNode) mask.getNext();
         assertEquals(IFNE, branch.getOpcode());
         assertSame(missingClient.label, branch.label);
         assertSame(originalWindowPath, branch.getNext());
@@ -64,6 +74,7 @@ class KeyPatchTest implements Opcodes {
         // A bound key executes the original keyboard or mouse poll with the original code getter.
         var preserved = Arrays.stream(instructions.toArray())
                 .filter(instruction -> instruction != loadBinding && instruction != guard && instruction != branch)
+                .filter(instruction -> instruction != id && instruction != gate && instruction != mask)
                 .toArray(AbstractInsnNode[]::new);
         assertArrayEquals(original, preserved);
 

@@ -5,6 +5,12 @@
   "name": "Monvhua Patch Loader",
   "description": "Loads bundled client patches for compatible mods.",
   "environment": "client",
+  "entrypoints": {
+    "client": ["com.monvhua.patch.PatchClient"]
+  },
+  "suggests": {
+    "fabric-api": "*"
+  },
   "mixins": [
     "monvhua_patch_loader.mixins.json"
   ],

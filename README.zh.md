@@ -12,7 +12,7 @@ Monvhua Patch Loader 是为 Minecraft 企划《魔法少女的溃沦覆辙》开
 
 ### 安装模组
 
-将 `monvhua-patch-loader-1.2.1.jar` 放入游戏实例的 `mods/` 目录，保留原模组及其依赖，然后重启游戏。升级时请先移走旧版 Patch Loader。
+将 `monvhua-patch-loader-1.3.1.jar` 放入游戏实例的 `mods/` 目录，保留原模组及其依赖，然后重启游戏。升级时请先移走旧版 Patch Loader。命令需要 Fabric API，验收使用 `0.136.1+1.21.8`。没有 Fabric API 时仍按启动配置加载补丁。
 
 ### 从源码构建
 
@@ -33,6 +33,23 @@ cd monvhua-patch-loader
 - [Hiromagic](patch/hiromagic/unbound-keys/BUG.md) 跳过已解绑的轮盘键和施法键，避免反复报出 `Invalid key -1`。
 - [Manosaba Title Screen](patch/manosaba-title-screen/menu-rendering/BUG.md) 修复窗口缩放时的菜单裁切和点击错位，并在绘制结束后恢复 OpenGL 状态。
 - [haidan1](patch/haidan1/missing-skin/BUG.md) 对持续缺失的同一份皮肤只警告一次。模组会继续尝试读取文件，加载成功前使用默认皮肤。
+
+## 管理补丁
+
+进入世界后输入 `/mpatch`。悬停名称查看说明，点击名称看详情，点击方括号里的开关修改设置。命令只影响本机，无需管理员权限。补丁和模组 ID 支持 Tab 补全。
+
+| 命令 | 用途 |
+| --- | --- |
+| `/mpatch list [模组ID]` | 显示全部补丁，或按目标模组筛选，例如 `/mpatch list haidan1` |
+| `/mpatch info <补丁ID>` | 查看修复内容、适用模组和生效时机 |
+| `/mpatch enable <补丁ID>` | 开启补丁 |
+| `/mpatch disable <补丁ID>` | 关闭补丁 |
+| `/mpatch toggle <补丁ID>` | 切换补丁设置 |
+| `/mpatch reset` | 显示将恢复的数量，点击确认或输入 `/mpatch reset confirm` 恢复默认开启 |
+
+当前三个补丁均通过 `/mpatch` 管理，不注册快捷键。`hiromagic` 和 `skin` 的开关立即生效。关闭后可能重新出现无效键码错误或重复皮肤警告。`title` 在启动时处理标题菜单和加载画面，需要重启游戏。重启前改回原值即可取消待生效的修改。
+
+三个补丁默认开启。配置文件 `config/monvhua-patch-loader.json` 只记录关闭的项目。列表单独显示实际应用状态。目标模组缺失时无法切换，目标代码已修复或不匹配时会跳过。
 
 ## 问题反馈
 
