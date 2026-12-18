@@ -4,6 +4,14 @@
 
 客户端测试使用 Windows、Java 21 和 Minecraft 1.21.8。从 1.2.1 起使用 Fabric Loader 0.18.4，早期版本使用 0.18.3。1.2.1 及更早的记录来自 2026-12-14。
 
+## 1.4.1
+
+2026-12-19 验收。发行 JAR 的 SHA-256 为 `b476a2d82b8f1e85b9afa9f3bf56eb982d0dd714dfea212364d3e3b5f0e87168`。
+
+- 整包加载农夫乐事 1.21.8-3.3.3+refabricated 时，1.4.0 在 `class_1309` 的 `onlyAllowTomatoClimbingWhilstRopelogged` 触发 `VerifyError`。同一副本仅换回 1.3.1 即可进入 GuardLab。
+- 1.4.1 保留未修改的原始方法、指令和字段，供 MixinExtras 后续处理。新增回归测试在旧实现失败，修复后离线重跑构建，格式检查和全部 39 项测试通过。四个内置补丁包与 1.4.0 的内容一致。
+- 使用与 E 盘实例逐包核对的 123 个模组及离线测试工具，加载魔女化 1.0.39，日志确认四个补丁应用到五个目标类。分别打开 BSL 和 Complementary Reimagined 进入 GuardLab，完成墙面绘画和存档退出。未在企划服复测摔落。
+
 ## 1.4.0
 
 2026-12-18 验收。发行 JAR 的 SHA-256 为 `b510ffdc85c87bf688c22f3edfbd56859a2eea091882da8778773fe9c3b7333f`。

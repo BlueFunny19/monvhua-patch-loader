@@ -6,17 +6,24 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldNode;
+import org.objectweb.asm.tree.MethodNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -193,7 +200,11 @@ final class PatchRegistry {
             classNode.accept(writer);
             var candidate = new ClassNode();
             new ClassReader(writer.toByteArray()).accept(candidate, 0);
+            var fields = preserveUnchanged(classNode.fields, candidate.fields, FieldNode::accept);
+            var methods = preserveUnchanged(classNode.methods, candidate.methods, MethodNode::accept);
             if (patch.apply(candidate)) {
+                candidate.fields.replaceAll(fields);
+                candidate.methods.replaceAll(methods);
                 classNode.fields = candidate.fields;
                 classNode.methods = candidate.methods;
                 patch.status.record(target, true);
@@ -205,6 +216,31 @@ final class PatchRegistry {
             patch.status.failed();
             LOG.warn("Could not apply patch {} to {}", patch.metadata.id(), target, exception);
         }
+    }
+
+    // MixinExtras may still have deferred work pointing to the original instructions.
+    // Compare only the isolated copies, so serialization cannot invalidate those references.
+    private static <T> UnaryOperator<T> preserveUnchanged(List<T> originals, List<T> copies,
+            BiConsumer<T, ClassWriter> visit) {
+        record Before<T>(T original, byte[] bytes) {
+        }
+        var before = new IdentityHashMap<T, Before<T>>();
+        for (int i = 0; i < copies.size(); i++) {
+            var copy = copies.get(i);
+            before.put(copy, new Before<>(originals.get(i), serialize(copy, visit)));
+        }
+        return member -> {
+            var prior = before.get(member);
+            return prior != null && Arrays.equals(prior.bytes(), serialize(member, visit)) ? prior.original() : member;
+        };
+    }
+
+    private static <T> byte[] serialize(T member, BiConsumer<T, ClassWriter> visit) {
+        var writer = new ClassWriter(0);
+        writer.visit(Opcodes.V21, 0, "Member", null, "java/lang/Object", null);
+        visit.accept(member, writer);
+        writer.visitEnd();
+        return writer.toByteArray();
     }
 
     @FunctionalInterface

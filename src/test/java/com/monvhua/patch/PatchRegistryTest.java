@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -29,6 +30,8 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldNode;
+import org.objectweb.asm.tree.MethodNode;
 
 class PatchRegistryTest {
     private static final String MIMETYPE = "BF/monvhua-patch/1";
@@ -152,6 +155,33 @@ class PatchRegistryTest {
         assertTrue(apply(registry, "probe.Failed", marker("multiple", 1)).fields.isEmpty());
         assertTrue(apply(registry, "probe.Selected", marker("multiple", 1)).fields.isEmpty());
         assertEquals("patched", apply(registry, "probe.Selected", marker("multiple", 2)).fields.getFirst().name);
+    }
+
+    @Test
+    void keepsDeferredMixinReferencesWhilePublishingEdits() throws IOException {
+        writeBundle("example", "example", "installed", "client", "probe.Selected");
+        var registry = load(Set.of("probe.Selected"));
+        var node = new ClassNode();
+        node.version = Opcodes.V21;
+        node.name = "probe/Selected";
+        node.superName = "java/lang/Object";
+        var field = new FieldNode(Opcodes.ACC_PRIVATE, "existing", "I", null, null);
+        node.fields.add(field);
+        for (var name : List.of("edit", "deferred")) {
+            var method = new MethodNode(Opcodes.ACC_PUBLIC, name, "()V", null, null);
+            method.visitInsn(Opcodes.RETURN);
+            method.visitMaxs(0, 1);
+            node.methods.add(method);
+        }
+        var deferred = node.methods.getLast();
+        var instruction = deferred.instructions.getFirst();
+        registry.apply("probe.Selected", node, marker("example", 0));
+
+        assertEquals(Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL, node.methods.getFirst().access);
+        assertEquals("patched", node.fields.getLast().name);
+        assertSame(field, node.fields.getFirst());
+        assertSame(deferred, node.methods.getLast());
+        assertSame(instruction, node.methods.getLast().instructions.getFirst());
     }
 
     @Test
