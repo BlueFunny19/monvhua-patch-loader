@@ -73,6 +73,7 @@ patch/manosaba-title-screen/menu-rendering/
 
 默认日志用一行汇总就绪及跳过数量。临时添加 JVM 参数 `-Dmonvhua.patch.verbose=true` 后，在 `logs/latest.log` 查看每项补丁的挂载、应用或跳过原因。就绪表示补丁已通过筛选，等目标类首次加载才能确认是否应用。更新目标模组后，结合日志复测原故障。
 
+- 用 `/mpatch info dizziness` 确认补丁生效。摔落后对照两端的 `mano_effect:dizziness` 和剩余时间。仅画面模糊时也要检查骨折。如果切换开关做对照，先隔离上一次的效果。[摔落眩晕报告](../patch/mano_effect/fall-dizziness/BUG.md)
 - 分别解绑轮盘键、施法键，再同时解绑。进入世界检查 `65539: Invalid key -1`，恢复绑定后确认键盘和鼠标查询正常。[Hiromagic 报告](../patch/hiromagic/unbound-keys/BUG.md)
 - 在标题页来回切换 1024×720、1920×1200、2560×1494 和奇数宽高窗口。检查菜单边缘、悬停、选项返回和退出取消，查看 `1282` 与 `No active program`。标题原包与 `ManosabaTitleScreen-1.0.0-fix.1.jar` 使用相同模组 ID，实例中只留一份。[标题菜单报告](../patch/manosaba-title-screen/menu-rendering/BUG.md)
 - 在测试副本中让两个角色分别缺少皮肤，核对每个文件的首次警告和默认回退。补齐文件并重启后确认角色纹理，原模组可能缓存已经加载的纹理。艾玛的皮肤路径是 `config/haidan1/skins/ema.png`。可用 `Skin data not found for` 区分 haidan1 的缺件警告和其他模组的 `Role skin not found`。[haidan1 报告](../patch/haidan1/missing-skin/BUG.md)

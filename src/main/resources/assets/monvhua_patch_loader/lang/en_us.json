@@ -27,6 +27,8 @@
   "mpatch.status.partial": "Partially active",
   "mpatch.status.failed": "Failed",
   "mpatch.status.disabled": "Inactive",
+  "mpatch.name.dizziness": "Fall dizziness sync",
+  "mpatch.description.dizziness": "Let the server apply fall dizziness. Prevents a client-only effect from persisting at zero.",
   "mpatch.name.hiromagic": "Hiromagic key guard",
   "mpatch.name.skin": "Skin warning filter",
   "mpatch.name.title": "Title menu rendering",

@@ -1,0 +1,11 @@
+{
+  "id": "dizziness",
+  "live": true,
+  "targetMod": "mano_effect",
+  "side": "client",
+  "description": "Let the server apply fall dizziness so its removal stays synchronized.",
+  "entrypoint": "com.monvhua.patch.dizziness.DizzinessPatch",
+  "targets": {
+    "net.minecraft.class_1309": "dizziness.LivingEntityMarker"
+  }
+}

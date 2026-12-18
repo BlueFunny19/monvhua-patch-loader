@@ -27,6 +27,8 @@
   "mpatch.status.partial": "部分生效",
   "mpatch.status.failed": "应用失败",
   "mpatch.status.disabled": "已停用",
+  "mpatch.name.dizziness": "摔落眩晕同步",
+  "mpatch.description.dizziness": "由服务端施加摔落眩晕，避免客户端单独产生的效果归零后仍然生效。",
   "mpatch.name.hiromagic": "Hiromagic 按键保护",
   "mpatch.name.skin": "皮肤警告去重",
   "mpatch.name.title": "标题菜单渲染",
