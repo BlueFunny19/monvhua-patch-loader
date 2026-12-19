@@ -39,6 +39,10 @@ class PatchArchiveTest {
             try (var stream = release.getInputStream(release.getEntry("fabric.mod.json"))) {
                 var mod = JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
                         .getAsJsonObject();
+                assertEquals("Monvhua Patch", mod.get("name").getAsString());
+                assertEquals("monvhua_patch_loader", mod.get("id").getAsString());
+                assertEquals("monvhua-patch-" + mod.get("version").getAsString() + ".jar",
+                        Path.of(release.getName()).getFileName().toString());
                 assertEquals("*", mod.get("environment").getAsString());
                 assertEquals(Set.of("client"), mod.getAsJsonObject("entrypoints").keySet());
             }

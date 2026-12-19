@@ -154,7 +154,7 @@ final class PatchCommands {
     }
 
     private int error(Consumer<Component> reply, Exception exception) {
-        LoggerFactory.getLogger("Monvhua Patch Loader").warn("Could not save patch settings", exception);
+        LoggerFactory.getLogger("Monvhua Patch").warn("Could not save patch settings", exception);
         reply.accept(text(switches.invalid() ? "invalid" : "save_error").withStyle(ChatFormatting.RED));
         return 0;
     }

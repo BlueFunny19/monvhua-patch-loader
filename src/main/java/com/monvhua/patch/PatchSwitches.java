@@ -51,7 +51,7 @@ public final class PatchSwitches {
             disabled = Set.copyOf(off);
         } catch (IOException | RuntimeException exception) {
             invalid = true;
-            LoggerFactory.getLogger("Monvhua Patch Loader")
+            LoggerFactory.getLogger("Monvhua Patch")
                     .warn("Cannot read {}, using defaults without overwriting it", file, exception);
         }
     }

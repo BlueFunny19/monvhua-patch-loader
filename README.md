@@ -1,8 +1,8 @@
-# Monvhua Patch Loader
+# Monvhua Patch
 
 English | [中文](README.zh.md)
 
-Monvhua Patch Loader provides Fabric patches for both clients and dedicated servers in the Minecraft project *魔法少女的溃沦覆辙*.
+Monvhua Patch provides Fabric patches for both clients and dedicated servers in the Minecraft project *魔法少女的溃沦覆辙*.
 
 It bundles patches for the modpack in **one JAR**. When a target class loads, each patch checks for the code that caused the bug. If the pattern has changed, the patch skips it. The original mod files stay intact.
 
@@ -12,15 +12,15 @@ Use Minecraft 1.21.8 with Fabric Loader 0.18.3 or later and Java 21.
 
 ### Install the JAR
 
-Place `monvhua-patch-loader-1.5.0.jar` in the client or dedicated server's `mods/` directory and restart that instance. Keep the original mods and their dependencies. When upgrading, remove the previous Patch Loader JAR first. Install Fabric API for client commands (tested with `0.136.1+1.21.8`). Without Fabric API, the loader still reads patch settings at startup.
+Place `monvhua-patch-1.5.0.jar` in the client or dedicated server's `mods/` directory and restart that instance. Keep the original mods and their dependencies. Version 1.5.0 keeps the Fabric ID `monvhua_patch_loader` and existing settings. Remove any older `monvhua-patch-loader-*.jar` before installing. Install Fabric API for client commands (tested with `0.136.1+1.21.8`). Without Fabric API, the loader still reads patch settings at startup.
 
 ### Build from source
 
 Install JDK 21, then run the following commands.
 
 ```sh
-git clone https://github.com/BlueFunny19/monvhua-patch-loader.git
-cd monvhua-patch-loader
+git clone https://github.com/klfzmanosaba/monvhua-patch-loader.git monvhua-patch
+cd monvhua-patch
 ./gradlew build
 ```
 
@@ -56,7 +56,7 @@ Dedicated servers use their own startup configuration. To disable history protec
 
 ## Reporting bugs
 
-[Open an issue](https://github.com/BlueFunny19/monvhua-patch-loader/issues) with the versions of Patch Loader and the affected mod, steps to reproduce the problem, and the relevant lines from `logs/latest.log`. To see which patches were applied or skipped, start Minecraft with `-Dmonvhua.patch.verbose=true`.
+[Open an issue](https://github.com/klfzmanosaba/monvhua-patch-loader/issues) with the versions of Monvhua Patch and the affected mod, steps to reproduce the problem, and the relevant lines from `logs/latest.log`. To see which patches were applied or skipped, start Minecraft with `-Dmonvhua.patch.verbose=true`.
 
 ## Contributing
 

@@ -14,7 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class HistoryStore {
-    private static final Logger LOG = LoggerFactory.getLogger("Monvhua Patch Loader");
+    private static final Logger LOG = LoggerFactory.getLogger("Monvhua Patch");
     private static final HistoryStore INSTANCE = new HistoryStore(System::nanoTime);
     private static final long RETRY_DELAY = TimeUnit.SECONDS.toNanos(30);
 

@@ -28,7 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 final class PatchRegistry {
-    private static final Logger LOG = LoggerFactory.getLogger("Monvhua Patch Loader");
+    private static final Logger LOG = LoggerFactory.getLogger("Monvhua Patch");
 
     private final Map<String, Selection> patches;
 

@@ -16,7 +16,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.impl.launch.FabricLauncherBase;
 
 public final class PatchMixinPlugin implements IMixinConfigPlugin {
-    private static final Logger LOG = LoggerFactory.getLogger("Monvhua Patch Loader");
+    private static final Logger LOG = LoggerFactory.getLogger("Monvhua Patch");
     private static final String MOD_ID = "monvhua_patch_loader";
 
     private PatchRegistry patches = PatchRegistry.empty();

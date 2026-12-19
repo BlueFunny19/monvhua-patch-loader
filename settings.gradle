@@ -6,4 +6,4 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'monvhua-patch-loader'
+rootProject.name = 'monvhua-patch'

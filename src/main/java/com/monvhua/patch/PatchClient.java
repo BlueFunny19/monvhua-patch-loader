@@ -14,7 +14,7 @@ public final class PatchClient implements ClientModInitializer {
                 && fabric.isModLoaded("fabric-lifecycle-events-v1")) {
             new PatchCommands(PatchSwitches.current()).register();
         } else {
-            LoggerFactory.getLogger("Monvhua Patch Loader").warn("Install Fabric API for /mpatch and key bindings");
+            LoggerFactory.getLogger("Monvhua Patch").warn("Install Fabric API for /mpatch and key bindings");
         }
     }
 }

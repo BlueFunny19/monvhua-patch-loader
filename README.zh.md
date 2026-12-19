@@ -1,8 +1,8 @@
-# Monvhua Patch Loader
+# Monvhua Patch
 
 [English](README.md) | 中文
 
-Monvhua Patch Loader 是为 Minecraft 企划《魔法少女的溃沦覆辙》开发的 Fabric 双端补丁模组。
+Monvhua Patch 是为 Minecraft 企划《魔法少女的溃沦覆辙》开发的 Fabric 双端补丁模组。
 
 所有补丁都打包在 **同一个 JAR** 中。加载目标类时，补丁会检查引发故障的代码。原模组更新后，如果代码特征不再匹配，加载器就会跳过这项补丁。整个过程不会修改原模组文件。
 
@@ -12,15 +12,15 @@ Monvhua Patch Loader 是为 Minecraft 企划《魔法少女的溃沦覆辙》开
 
 ### 安装模组
 
-将 `monvhua-patch-loader-1.5.0.jar` 放入需要修复的客户端或独立服务器的 `mods/` 目录，保留原模组及其依赖，然后重启对应实例。升级时请先移走旧版 Patch Loader。客户端命令需要 Fabric API，验收使用 `0.136.1+1.21.8`。没有 Fabric API 时仍按启动配置加载补丁。
+将 `monvhua-patch-1.5.0.jar` 放入需要修复的客户端或独立服务器的 `mods/` 目录，保留原模组及其依赖，然后重启对应实例。1.5.0 沿用 Fabric ID `monvhua_patch_loader` 和原有设置。升级时请先移走旧包 `monvhua-patch-loader-*.jar`。客户端命令需要 Fabric API，验收使用 `0.136.1+1.21.8`。没有 Fabric API 时仍按启动配置加载补丁。
 
 ### 从源码构建
 
 安装 JDK 21 后，执行以下命令。
 
 ```sh
-git clone https://github.com/BlueFunny19/monvhua-patch-loader.git
-cd monvhua-patch-loader
+git clone https://github.com/klfzmanosaba/monvhua-patch-loader.git monvhua-patch
+cd monvhua-patch
 ./gradlew build
 ```
 
@@ -58,7 +58,7 @@ cd monvhua-patch-loader
 
 ## 问题反馈
 
-请在 [GitHub Issues](https://github.com/BlueFunny19/monvhua-patch-loader/issues) 提供目标模组和 Patch Loader 的版本、复现步骤以及 `logs/latest.log` 中的相关日志。启动时添加 JVM 参数 `-Dmonvhua.patch.verbose=true`，可以查看各项补丁的应用情况和跳过原因。
+请在 [GitHub Issues](https://github.com/klfzmanosaba/monvhua-patch-loader/issues) 提供目标模组和 Monvhua Patch 的版本、复现步骤以及 `logs/latest.log` 中的相关日志。启动时添加 JVM 参数 `-Dmonvhua.patch.verbose=true`，可以查看各项补丁的应用情况和跳过原因。
 
 ## 参与贡献
 

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "monvhua_patch_loader",
   "version": "${version}",
-  "name": "Monvhua Patch Loader",
+  "name": "Monvhua Patch",
   "description": "Loads bundled patches on clients and dedicated servers.",
   "environment": "*",
   "entrypoints": {
