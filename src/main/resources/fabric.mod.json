@@ -3,8 +3,8 @@
   "id": "monvhua_patch_loader",
   "version": "${version}",
   "name": "Monvhua Patch Loader",
-  "description": "Loads bundled client patches for compatible mods.",
-  "environment": "client",
+  "description": "Loads bundled patches on clients and dedicated servers.",
+  "environment": "*",
   "entrypoints": {
     "client": ["com.monvhua.patch.PatchClient"]
   },

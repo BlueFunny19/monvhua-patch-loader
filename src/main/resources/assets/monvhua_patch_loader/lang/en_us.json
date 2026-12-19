@@ -27,6 +27,8 @@
   "mpatch.status.partial": "Partially active",
   "mpatch.status.failed": "Failed",
   "mpatch.status.disabled": "Inactive",
+  "mpatch.name.taghistory": "Tag editor history",
+  "mpatch.description.taghistory": "Protect score history and skip redundant writes on the integrated server. Install on the server for multiplayer.",
   "mpatch.name.dizziness": "Fall dizziness sync",
   "mpatch.description.dizziness": "Let the server apply fall dizziness. Prevents a client-only effect from persisting at zero.",
   "mpatch.name.hiromagic": "Hiromagic key guard",

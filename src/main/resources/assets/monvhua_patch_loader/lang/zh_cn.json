@@ -27,6 +27,8 @@
   "mpatch.status.partial": "部分生效",
   "mpatch.status.failed": "应用失败",
   "mpatch.status.disabled": "已停用",
+  "mpatch.name.taghistory": "标签编辑器历史存档",
+  "mpatch.description.taghistory": "保护内置服务器的魔女化历史文件，减少重复写入。联机时需在服务端安装。",
   "mpatch.name.dizziness": "摔落眩晕同步",
   "mpatch.description.dizziness": "由服务端施加摔落眩晕，避免客户端单独产生的效果归零后仍然生效。",
   "mpatch.name.hiromagic": "Hiromagic 按键保护",

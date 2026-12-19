@@ -24,7 +24,7 @@ public final class PatchMixinPlugin implements IMixinConfigPlugin {
     @Override
     public void onLoad(String mixinPackage) {
         var fabric = FabricLoader.getInstance();
-        if (fabric.getEnvironmentType() != EnvType.CLIENT || !PatchArchive.MIXIN_PACKAGE.equals(mixinPackage)) {
+        if (!PatchArchive.MIXIN_PACKAGE.equals(mixinPackage)) {
             return;
         }
 
@@ -46,7 +46,7 @@ public final class PatchMixinPlugin implements IMixinConfigPlugin {
                     LOG.atLevel(ClassPatch.detailLevel()).log("Mounted patch {} from {}", archive.metadata().id(),
                             mounted);
                     return loader;
-                }, PatchSwitches.current());
+                }, PatchSwitches.current(), fabric.getEnvironmentType() == EnvType.CLIENT ? "client" : "server");
     }
 
     @Override

@@ -1,0 +1,10 @@
+{
+  "id": "taghistory",
+  "targetMod": "online_player_tag_editor",
+  "side": "both",
+  "description": "Protect tag editor score history on dedicated and integrated servers.",
+  "entrypoint": "com.monvhua.patch.taghistory.HistoryPatch",
+  "targets": {
+    "com.lantern.onlineplayertageditor.scoreboard.MonvhuaHistoryService": "taghistory.HistoryMarker"
+  }
+}

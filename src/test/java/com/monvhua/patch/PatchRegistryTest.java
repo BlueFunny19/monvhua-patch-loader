@@ -66,18 +66,38 @@ class PatchRegistryTest {
     }
 
     @Test
+    void selectsCommonPatchesOnBothSidesAndNeverResolvesClientTargetsOnTheServer() throws IOException {
+        writeBundle("common", "common", "installed", "both", "probe.Common");
+        writeBundle("local", "local", "installed", "client", "probe.Client");
+        writeBundle("remote", "remote", "installed", "server", "probe.Server");
+        writeBundle("typo", "typo", "installed", "invalid", "probe.Invalid");
+
+        var server = new PatchSwitches();
+        var checked = new ArrayList<String>();
+        var registry = PatchRegistry.load(directory, mod -> true, checked::add, this::mount, server, "server");
+        assertEquals(List.of("probe.Common", "probe.Server"), checked);
+        assertEquals(List.of("common", "remote"), mounted);
+        assertTrue(registry.matches("probe.Common", marker("common", 0)));
+        assertEquals(List.of("common", "remote"), server.entries().stream().map(PatchSwitches.Entry::id).toList());
+
+        mounted.clear();
+        load(Set.of("probe.Common", "probe.Client", "probe.Server", "probe.Invalid"));
+        assertEquals(List.of("common", "local"), mounted);
+    }
+
+    @Test
     void startupSwitchStaysOffUntilTheNextLoad() throws IOException {
         writeBundle("fixed", "fixed", "installed", "client", "probe.First");
         var file = directory.resolve("settings.json");
         Files.writeString(file, "{\"fixed\":false}");
         var controls = new PatchSwitches(file);
-        var disabled = PatchRegistry.load(directory, mod -> true, target -> true, this::mount, controls);
+        var disabled = PatchRegistry.load(directory, mod -> true, target -> true, this::mount, controls, "client");
         assertTrue(mounted.isEmpty());
         controls.set("fixed", true);
         assertTrue(disabled.mixins().isEmpty());
         assertTrue(controls.entry("fixed").restart());
         var next = new PatchSwitches(file);
-        var enabled = PatchRegistry.load(directory, mod -> true, target -> true, this::mount, next);
+        var enabled = PatchRegistry.load(directory, mod -> true, target -> true, this::mount, next, "client");
         assertEquals(PatchSwitches.Status.READY, next.entry("fixed").status());
         apply(enabled, "probe.First", marker("fixed", 0));
         assertEquals(PatchSwitches.Status.APPLIED, next.entry("fixed").status());

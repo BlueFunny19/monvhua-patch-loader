@@ -42,11 +42,11 @@ final class PatchRegistry {
 
     static PatchRegistry load(Path directory, Predicate<String> isModLoaded, Predicate<String> targetExists,
             Mount mount) {
-        return load(directory, isModLoaded, targetExists, mount, new PatchSwitches());
+        return load(directory, isModLoaded, targetExists, mount, new PatchSwitches(), "client");
     }
 
     static PatchRegistry load(Path directory, Predicate<String> isModLoaded, Predicate<String> targetExists,
-            Mount mount, PatchSwitches switches) {
+            Mount mount, PatchSwitches switches, String side) {
         var skipped = new LinkedHashSet<String>();
         var packages = discover(directory, skipped);
         var ids = new HashMap<String, Integer>();
@@ -61,8 +61,8 @@ final class PatchRegistry {
                 skipped.add(id + " (duplicate ID)");
                 continue;
             }
-            if (!metadata.side().equals("client")) {
-                skipped.add(id + " (unsupported side " + metadata.side() + ")");
+            if (!metadata.side().equals("both") && !metadata.side().equals(side)) {
+                skipped.add(id + " (other or unsupported side " + metadata.side() + ")");
                 continue;
             }
             var entry = switches.register(metadata, isModLoaded.test(metadata.targetMod()));

@@ -36,6 +36,12 @@ class PatchArchiveTest {
                 var release = new ZipFile(System.getProperty("monvhua.patch.release"))) {
             assertEquals(dev.stream().filter(entry -> !entry.isDirectory()).map(ZipEntry::getName).sorted().toList(),
                     release.stream().filter(entry -> !entry.isDirectory()).map(ZipEntry::getName).sorted().toList());
+            try (var stream = release.getInputStream(release.getEntry("fabric.mod.json"))) {
+                var mod = JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
+                        .getAsJsonObject();
+                assertEquals("*", mod.get("environment").getAsString());
+                assertEquals(Set.of("client"), mod.getAsJsonObject("entrypoints").keySet());
+            }
             for (var entry : dev.stream().filter(item -> item.getName().endsWith(".mpatch")).toList()) {
                 var shipped = release.getEntry(entry.getName());
                 try (var original = dev.getInputStream(entry); var actual = release.getInputStream(shipped)) {
@@ -76,7 +82,7 @@ class PatchArchiveTest {
                 var contents = jar.getInputStream(jarEntry).readAllBytes();
                 var parsed = PatchArchive.read(contents);
                 assertEquals(modId, parsed.metadata().targetMod(), bundle);
-                assertEquals("client", parsed.metadata().side(), bundle);
+                assertTrue(Set.of("client", "server", "both").contains(parsed.metadata().side()), bundle);
                 try (var zip = new ZipInputStream(new ByteArrayInputStream(contents))) {
                     assertPatch(zip, metadata, directory.resolve("BUG.md"),
                             outputFiles(patch.getAsJsonArray("output")), patchClasses);

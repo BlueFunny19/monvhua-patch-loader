@@ -2,7 +2,7 @@
 
 English | [中文](README.zh.md)
 
-Monvhua Patch Loader is a client-side Fabric mod for the Minecraft project *魔法少女的溃沦覆辙*.
+Monvhua Patch Loader provides Fabric patches for both clients and dedicated servers in the Minecraft project *魔法少女的溃沦覆辙*.
 
 It bundles patches for the modpack in **one JAR**. When a target class loads, each patch checks for the code that caused the bug. If the pattern has changed, the patch skips it. The original mod files stay intact.
 
@@ -12,7 +12,7 @@ Use Minecraft 1.21.8 with Fabric Loader 0.18.3 or later and Java 21.
 
 ### Install the JAR
 
-Place `monvhua-patch-loader-1.4.1.jar` in your instance's `mods/` directory and restart Minecraft. Keep the original mods and their dependencies. When upgrading, remove the previous Patch Loader JAR first. Install Fabric API for commands (tested with `0.136.1+1.21.8`). Without Fabric API, the loader still reads patch settings at startup.
+Place `monvhua-patch-loader-1.5.0.jar` in the client or dedicated server's `mods/` directory and restart that instance. Keep the original mods and their dependencies. When upgrading, remove the previous Patch Loader JAR first. Install Fabric API for client commands (tested with `0.136.1+1.21.8`). Without Fabric API, the loader still reads patch settings at startup.
 
 ### Build from source
 
@@ -28,7 +28,9 @@ On Windows, use `.\gradlew.bat build` for the last step. The build runs the test
 
 ## Included patches
 
-Each link opens a bug report in Chinese with reproduction steps and a suggested fix for the original mod.
+[Online Player Tag Editor](patch/online_player_tag_editor/history-storage/BUG.md) (taghistory) protects score history on dedicated and integrated servers. Compatible with 2.6.0 and 2.6.1. Unchanged queries skip disk writes. If saving fails, the old file stays in place and the latest data stays in memory. For multiplayer, installing the patch on the server is sufficient.
+
+The following patches run only on the client. Each link opens a bug report in Chinese.
 
 - [mano_effect](patch/mano_effect/fall-dizziness/BUG.md) lets the server apply fall dizziness so a client-only effect cannot linger at zero.
 - [Hiromagic](patch/hiromagic/unbound-keys/BUG.md) skips unbound wheel and cast keys to prevent repeated `Invalid key -1` errors.
@@ -46,9 +48,11 @@ Run `/mpatch` in a world. Hover over a patch name for its description, click it 
 | `/mpatch enable <id>`, `/mpatch disable <id>`, `/mpatch toggle <id>` | Set or toggle a patch |
 | `/mpatch reset` | Preview the reset. Click to confirm or run `/mpatch reset confirm` to restore defaults |
 
-Use `/mpatch` to manage all four patches. None registers a key binding. Changes to `dizziness`, `hiromagic` and `skin` apply immediately. The `dizziness` switch affects future falls and preserves existing effects and fracture blur. Disabling the other two can bring back invalid key errors or repeated skin warnings. The `title` patch requires a game restart. Switching back before restarting cancels the pending change.
+Use `/mpatch` to manage all five patches locally. None registers a key binding. Changes to `dizziness`, `hiromagic` and `skin` apply immediately. The `dizziness` switch affects future falls and preserves existing effects and fracture blur. Disabling the other two can bring back invalid key errors or repeated skin warnings. The `title` and `taghistory` patches require a game restart. Switching back before restarting cancels the pending change.
 
-All four patches default to on. Only disabled IDs are saved in `config/monvhua-patch-loader.json`. The list shows actual patch status separately. Missing mods cannot be toggled. Already fixed or unrecognized targets are skipped.
+All patches default to on. Only disabled IDs are saved in `config/monvhua-patch-loader.json`. The list shows actual patch status separately. Missing mods cannot be toggled. Already fixed or unrecognized targets are skipped.
+
+Dedicated servers use their own startup configuration. To disable history protection, set `"taghistory": false` in that configuration and restart the server. Client commands only change the local instance.
 
 ## Reporting bugs
 
